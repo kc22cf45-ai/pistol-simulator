@@ -1,0 +1,2853 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="tool">
+  <meta name="design-style" content="aurora">
+  <title>ISSF 25m Pistol Range &amp; Timing Simulator</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: dark;
+
+      /* 1 & 2. Aurora Dark Mineral-Slate adapted to Competition Forest/Emerald Range Theme */
+      --background: #07110c;
+      --surface-container-low: #0b1912;
+      --surface-container: #0f2318;
+      --surface-container-high: #163022;
+
+      --on-surface: #ecf7f0;
+      --on-surface-variant: #95b8a3;
+
+      --outline: #2e5640;
+      --outline-variant: #1a3527;
+
+      --primary: #3ee08e;
+      --on-primary: #04150c;
+      --primary-container: #123c26;
+      --on-primary-container: #b9f7d6;
+      --secondary: #5e846f;
+      --tertiary: #7ee8b0;
+      --error: #f87171;
+      --on-error: #1d0606;
+
+      --data-1: #3ee08e;
+      --data-2: #7ee8b0;
+      --data-3: #e8b954;
+      --data-4: #f08c70;
+      --data-context: #355744;
+
+      /* Fonts */
+      --font-headline: 'Instrument Sans', sans-serif;
+      --font-body: 'Plus Jakarta Sans', sans-serif;
+      --font-label: 'Geist Mono', monospace;
+
+      /* Shape */
+      --rounded: 0.5rem;
+      --rounded-lg: 0.75rem;
+      --rounded-full: 9999px;
+
+      /* Style effects */
+      --hairline: 1px solid var(--outline-variant);
+      --hairline-strong: 1px solid var(--outline);
+      --panel-gradient: linear-gradient(180deg, #12281c 0%, #0b1912 100%);
+      --stage-gradient: radial-gradient(circle at 50% 42%, #132c1f 0%, #07110c 78%);
+      --heading-tracking: -0.025em;
+      --label-tracking: 0.06em;
+      --sage-tint: color-mix(in srgb, var(--tertiary) 13%, transparent);
+      --primary-tint: color-mix(in srgb, var(--primary) 15%, transparent);
+      --warn-tint: color-mix(in srgb, var(--warning) 14%, transparent);
+      --error-tint: color-mix(in srgb, var(--error) 14%, transparent);
+
+      /* Range Hardware & Target Tokens */
+      --target-paper: #e8e1d1;
+      --target-black: #131614;
+      --target-ring-light: #2b2923;
+      --target-ring-dark: #c7c0b0;
+      --target-frame: #273d31;
+      --target-edge: #5e7e6c;
+      --target-post: #1d2e25;
+      --shot-hole: #3ee08e;
+      --shot-hole-stroke: #04150c;
+      --lamp-red-on: #ff3b3b;
+      --lamp-red-off: #2b1113;
+      --lamp-green-on: #22ff88;
+      --lamp-green-off: #0c2a1a;
+      --lamp-red-glow: 0 0 22px color-mix(in srgb, var(--lamp-red-on) 75%, transparent);
+      --lamp-green-glow: 0 0 24px color-mix(in srgb, var(--lamp-green-on) 80%, transparent);
+      --diagram-figure: #7ee8b0;
+      --diagram-arc: #e8b954;
+      --diagram-bench: #254032;
+
+      /* 3. Shared Foundation Tokens */
+      --positive: #3ee08e;
+      --warning: #e8b954;
+      --focus: #3ee08e;
+
+      /* Type scale (Focused Tool) */
+      --display-size: clamp(1.75rem, 1.35rem + 1.2vw, 2.25rem);
+      --headline-size: clamp(1.2rem, 1.05rem + 0.45vw, 1.45rem);
+      --subhead-size: clamp(1.02rem, 0.96rem + 0.25vw, 1.15rem);
+      --body-size: clamp(0.9375rem, 0.9rem + 0.15vw, 1rem);
+      --label-size: 0.75rem;
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+      --dur-turn: 175ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { overflow-x: clip; margin: 0; padding: 0; }
+    header { position: static !important; }
+
+    body {
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    .page-grid {
+      display: grid;
+      gap: var(--space-lg);
+      padding: var(--space-lg);
+      max-width: 1280px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Header */
+    .range-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: var(--space-lg);
+      padding-bottom: var(--space-lg);
+      border-bottom: var(--hairline);
+    }
+
+    .header-title-group {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      max-width: 62ch;
+    }
+
+    .page-title {
+      margin: 0;
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: var(--display-size);
+      letter-spacing: var(--heading-tracking);
+      line-height: 1.1;
+      color: var(--on-surface);
+    }
+
+    .page-lede {
+      margin: 0;
+      color: var(--on-surface-variant);
+      font-size: var(--body-size);
+      line-height: 1.5;
+    }
+
+    .audio-controls-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      gap: var(--space-sm);
+      background: var(--surface-container-low);
+      border: var(--hairline);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-sm) var(--space-md);
+    }
+
+    .control-field {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    .control-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      letter-spacing: var(--label-tracking);
+      text-transform: uppercase;
+      color: var(--on-surface-variant);
+      white-space: nowrap;
+    }
+
+    .select-input {
+      background: var(--background);
+      color: var(--on-surface);
+      border: var(--hairline-strong);
+      border-radius: var(--rounded);
+      padding: var(--space-xs) var(--space-lg) var(--space-xs) var(--space-sm);
+      min-height: 44px;
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      cursor: pointer;
+    }
+
+    .range-slider-wrap {
+      display: flex;
+      align-items: center;
+      gap: var(--space-xs);
+      min-height: 44px;
+      padding: 0 var(--space-xs);
+      background: var(--background);
+      border: var(--hairline-strong);
+      border-radius: var(--rounded);
+    }
+
+    input[type="range"] {
+      accent-color: var(--primary);
+      cursor: pointer;
+      width: 76px;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-xs);
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+      border-radius: var(--rounded);
+      border: 1px solid transparent;
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      letter-spacing: var(--label-tracking);
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  color var(--dur-micro) var(--ease-out),
+                  box-shadow var(--dur-micro) var(--ease-out),
+                  transform var(--dur-micro) var(--ease-out);
+      white-space: nowrap;
+    }
+
+    .btn:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: var(--tertiary);
+    }
+
+    .btn-secondary {
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+      border-color: var(--outline);
+    }
+    .btn-secondary:hover:not(:disabled) {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--on-surface-variant);
+      border-color: var(--outline-variant);
+    }
+    .btn-ghost:hover:not(:disabled) {
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+    }
+
+    .btn-danger {
+      background: var(--error-tint);
+      color: var(--error);
+      border-color: color-mix(in srgb, var(--error) 40%, transparent);
+    }
+    .btn-danger:hover:not(:disabled) {
+      background: color-mix(in srgb, var(--error) 24%, transparent);
+    }
+
+    .btn-toggle[aria-pressed="true"] {
+      background: var(--primary-container);
+      color: var(--primary);
+      border-color: var(--primary);
+    }
+
+    /* Course of Fire Selector */
+    .course-selector-panel {
+      background: var(--panel-gradient);
+      border: var(--hairline);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md) var(--space-lg);
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: var(--space-lg);
+    }
+
+    .course-group {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+
+    .course-group-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      letter-spacing: var(--label-tracking);
+      text-transform: uppercase;
+      color: var(--on-surface-variant);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+
+    .course-pills {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-sm);
+    }
+
+    .course-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: var(--space-xs);
+      min-height: 58px;
+      padding: var(--space-sm) var(--space-md);
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      color: var(--on-surface);
+      text-align: left;
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  box-shadow var(--dur-micro) var(--ease-out);
+    }
+
+    .course-btn:hover {
+      background: var(--surface-container-high);
+    }
+
+    .course-btn.active {
+      background: var(--primary-container);
+      box-shadow: inset 0 0 0 1px var(--primary);
+    }
+
+    .course-btn-title {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: var(--body-size);
+      color: var(--on-surface);
+      line-height: 1.2;
+    }
+
+    .course-btn.active .course-btn-title {
+      color: var(--on-primary-container);
+    }
+
+    .course-btn-meta {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .course-btn.active .course-btn-meta {
+      color: var(--primary);
+    }
+
+    /* Main Range Bay */
+    .range-bay-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.32fr) minmax(0, 1fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    .panel {
+      background: var(--panel-gradient);
+      border: var(--hairline);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+    }
+
+    /* Front & Center Target Bay */
+    .target-bay {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+
+    .range-signal-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-sm) var(--space-md);
+    }
+
+    .signal-lamps {
+      display: flex;
+      align-items: center;
+      gap: var(--space-md);
+    }
+
+    .lamp-unit {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    .lamp-orb {
+      width: 22px;
+      height: 22px;
+      border-radius: var(--rounded-full);
+      border: var(--hairline-strong);
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  box-shadow var(--dur-micro) var(--ease-out);
+    }
+
+    .lamp-orb.red {
+      background-color: var(--lamp-red-off);
+    }
+    .lamp-orb.red.lit {
+      background-color: var(--lamp-red-on);
+      box-shadow: var(--lamp-red-glow);
+    }
+
+    .lamp-orb.green {
+      background-color: var(--lamp-green-off);
+    }
+    .lamp-orb.green.lit {
+      background-color: var(--lamp-green-on);
+      box-shadow: var(--lamp-green-glow);
+    }
+
+    .lamp-text {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      letter-spacing: var(--label-tracking);
+      text-transform: uppercase;
+      color: var(--on-surface-variant);
+    }
+
+    .lamp-unit.active .lamp-text {
+      color: var(--on-surface);
+      font-weight: 600;
+    }
+
+    .phase-readout {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: var(--space-xs);
+    }
+
+    .phase-badge {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      letter-spacing: var(--label-tracking);
+      text-transform: uppercase;
+      padding: 2px var(--space-sm);
+      border-radius: var(--rounded);
+      background: var(--surface-container-high);
+      color: var(--on-surface-variant);
+      border: var(--hairline);
+    }
+
+    .phase-badge.phase-red {
+      background: var(--error-tint);
+      color: var(--error);
+      border-color: color-mix(in srgb, var(--error) 40%, transparent);
+    }
+
+    .phase-badge.phase-green {
+      background: var(--primary-tint);
+      color: var(--primary);
+      border-color: color-mix(in srgb, var(--primary) 45%, transparent);
+    }
+
+    .phase-badge.phase-prep {
+      background: var(--warn-tint);
+      color: var(--warning);
+      border-color: color-mix(in srgb, var(--warning) 45%, transparent);
+    }
+
+    .phase-sub {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .clock-readout {
+      font-family: var(--font-label);
+      font-weight: 600;
+      font-size: clamp(1.5rem, 1.25rem + 0.9vw, 2rem);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+      color: var(--on-surface);
+      min-width: 7.5ch;
+      text-align: right;
+    }
+
+    .clock-readout.is-green { color: var(--primary); }
+    .clock-readout.is-red { color: var(--error); }
+    .clock-readout.is-prep { color: var(--warning); }
+
+    /* 3D Turning Target Stage */
+    .target-viewport {
+      position: relative;
+      background: var(--stage-gradient);
+      border: var(--hairline);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 410px;
+      perspective: 1150px;
+      overflow: hidden;
+    }
+
+    .range-lane-header {
+      position: absolute;
+      top: var(--space-sm);
+      left: var(--space-md);
+      right: var(--space-md);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+    }
+
+    .lane-tag {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      letter-spacing: var(--label-tracking);
+      text-transform: uppercase;
+      color: var(--on-surface-variant);
+    }
+
+    .target-mount-post {
+      position: absolute;
+      bottom: 0;
+      width: 14px;
+      height: 56px;
+      background: var(--target-post);
+      border-inline: var(--hairline);
+    }
+
+    .target-carrier {
+      position: relative;
+      width: min(336px, 78vw);
+      height: min(336px, 78vw);
+      transform-style: preserve-3d;
+      transform: rotateY(0deg);
+      transition: transform var(--dur-turn) var(--ease-in-out);
+      z-index: 2;
+    }
+
+    .target-carrier.edge-on {
+      transform: rotateY(90deg);
+    }
+
+    .target-face-front {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      transform: translateZ(3px);
+      background: var(--target-paper);
+      border: 4px solid var(--target-frame);
+      border-radius: 3px;
+      box-shadow: 0 18px 40px color-mix(in srgb, var(--background) 85%, transparent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: crosshair;
+    }
+
+    .target-face-back {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      transform: rotateY(180deg) translateZ(3px);
+      background: var(--surface-container);
+      border: 4px solid var(--target-frame);
+    }
+
+    /* Perpendicular 3D spine visible when target turns 90 deg edge-on */
+    .target-edge-spine {
+      position: absolute;
+      top: -2px;
+      bottom: -2px;
+      left: 50%;
+      width: 6px;
+      margin-left: -3px;
+      background: linear-gradient(180deg, var(--target-edge) 0%, var(--target-frame) 50%, var(--target-edge) 100%);
+      transform: rotateY(90deg);
+      border-radius: 1px;
+    }
+
+    .target-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      user-select: none;
+    }
+
+    .edge-status-overlay {
+      position: absolute;
+      bottom: var(--space-sm);
+      left: var(--space-md);
+      right: var(--space-md);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+    }
+
+    /* Shot Tap Logging Button directly below target */
+    .shot-tap-btn {
+      width: 100%;
+      min-height: 68px;
+      border-radius: var(--rounded-lg);
+      border: 2px solid var(--outline);
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: var(--space-md) var(--space-lg);
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  box-shadow var(--dur-micro) var(--ease-out),
+                  transform var(--dur-micro) var(--ease-out);
+    }
+
+    .shot-tap-btn.ready-fire {
+      background: var(--primary-container);
+      border-color: var(--primary);
+      color: var(--on-primary-container);
+      box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 24%, transparent);
+    }
+
+    .shot-tap-btn.ready-fire:hover {
+      background: color-mix(in srgb, var(--primary) 26%, var(--background));
+    }
+
+    .shot-tap-btn.ready-fire:active {
+      transform: scale(0.992);
+    }
+
+    .shot-tap-btn.hold-red {
+      background: var(--error-tint);
+      border-color: color-mix(in srgb, var(--error) 45%, transparent);
+      color: var(--on-surface);
+    }
+
+    .shot-tap-main {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 2px;
+      text-align: left;
+    }
+
+    .shot-tap-title {
+      font-family: var(--font-headline);
+      font-weight: 700;
+      font-size: var(--subhead-size);
+      letter-spacing: -0.01em;
+    }
+
+    .shot-tap-hint {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+
+    .shot-tap-btn.ready-fire .shot-tap-hint {
+      color: var(--primary);
+    }
+
+    .kbd-key {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      letter-spacing: var(--label-tracking);
+      text-transform: uppercase;
+      padding: var(--space-xs) var(--space-sm);
+      border-radius: var(--rounded);
+      background: var(--background);
+      border: var(--hairline-strong);
+      color: var(--on-surface);
+    }
+
+    .range-action-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+
+    .range-action-left,
+    .range-action-right {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    .inline-feedback {
+      min-height: 20px;
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+    .inline-feedback.is-warn { color: var(--warning); }
+    .inline-feedback.is-error { color: var(--error); }
+    .inline-feedback.is-good { color: var(--primary); }
+
+    /* Telemetry & Cadence Panel */
+    .telemetry-panel {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+
+    .panel-header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+
+    .section-heading {
+      margin: 0;
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: var(--headline-size);
+      letter-spacing: var(--heading-tracking);
+      line-height: 1.15;
+      color: var(--on-surface);
+    }
+
+    .status-chip {
+      background: var(--sage-tint);
+      color: var(--tertiary);
+      border: 1px solid color-mix(in srgb, var(--tertiary) 35%, transparent);
+      border-radius: var(--rounded);
+      padding: 2px var(--space-sm);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      letter-spacing: var(--label-tracking);
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .metric-tiles-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-sm);
+    }
+
+    .metric-tile {
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    .data-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      letter-spacing: var(--label-tracking);
+      text-transform: uppercase;
+      color: var(--on-surface-variant);
+    }
+
+    .metric-value {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: clamp(1.35rem, 1.15rem + 0.6vw, 1.75rem);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: var(--heading-tracking);
+      color: var(--on-surface);
+      line-height: 1.1;
+    }
+
+    .metric-delta {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--tertiary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .cadence-box {
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+
+    .cadence-svg {
+      width: 100%;
+      height: 82px;
+      display: block;
+    }
+
+    .table-scroll {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-variant-numeric: tabular-nums;
+    }
+
+    th {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      letter-spacing: var(--label-tracking);
+      text-transform: uppercase;
+      color: var(--on-surface-variant);
+      font-weight: 500;
+      text-align: left;
+      padding: var(--space-xs) var(--space-sm);
+      border-bottom: var(--hairline-strong);
+    }
+
+    th.num, td.num {
+      text-align: right;
+    }
+
+    td {
+      padding: var(--space-sm);
+      border-bottom: var(--hairline);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface);
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    .shot-badge {
+      display: inline-block;
+      padding: 2px var(--space-xs);
+      border-radius: var(--rounded);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+    }
+
+    .shot-badge.ok {
+      background: var(--primary-tint);
+      color: var(--primary);
+    }
+    .shot-badge.tight {
+      background: var(--warn-tint);
+      color: var(--warning);
+    }
+    .shot-badge.late {
+      background: var(--error-tint);
+      color: var(--error);
+    }
+
+    /* Range Logbook History */
+    .logbook-panel {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+
+    .empty-state {
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-lg);
+      color: var(--on-surface-variant);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+    }
+
+    /* Reference & Rules Grid */
+    .reference-section {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+      margin-top: var(--space-sm);
+    }
+
+    .reference-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-lg);
+    }
+
+    .ref-card {
+      background: var(--panel-gradient);
+      border: var(--hairline);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+
+    .ref-card-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: var(--space-md);
+      border-bottom: var(--hairline);
+      padding-bottom: var(--space-sm);
+    }
+
+    .ref-card-title {
+      margin: 0;
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: var(--subhead-size);
+      color: var(--on-surface);
+    }
+
+    .record-hero-banner {
+      background: var(--background);
+      border: var(--hairline);
+      border-left: 3px solid var(--primary);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: var(--space-md);
+      align-items: center;
+    }
+
+    .record-score-num {
+      font-family: var(--font-headline);
+      font-weight: 700;
+      font-size: clamp(1.9rem, 1.5rem + 1.2vw, 2.5rem);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: var(--heading-tracking);
+      color: var(--primary);
+      line-height: 1;
+    }
+
+    .record-meta-title {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: var(--subhead-size);
+      color: var(--on-surface);
+    }
+
+    .record-meta-sub {
+      font-size: var(--body-size);
+      color: var(--on-surface-variant);
+      margin-top: 2px;
+    }
+
+    .ref-prose {
+      margin: 0;
+      color: var(--on-surface-variant);
+      max-width: 65ch;
+      line-height: 1.55;
+    }
+
+    .ref-prose strong {
+      color: var(--on-surface);
+      font-weight: 600;
+    }
+
+    .posture-diagram-well {
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+    }
+
+    .posture-svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .rule-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+
+    .rule-item {
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-sm) var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .rule-item-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    .rule-item-title {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      color: var(--on-surface);
+    }
+
+    .rule-item-desc {
+      font-size: var(--body-size);
+      color: var(--on-surface-variant);
+    }
+
+    .spec-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-sm);
+    }
+
+    .spec-cell {
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-sm) var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .spec-val {
+      font-family: var(--font-label);
+      font-weight: 600;
+      font-size: var(--subhead-size);
+      color: var(--primary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .sources-footer {
+      border-top: var(--hairline);
+      padding-top: var(--space-md);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      line-height: 1.6;
+    }
+
+    @media (max-width: 980px) {
+      .range-bay-grid {
+        grid-template-columns: 1fr;
+      }
+      .course-selector-panel {
+        grid-template-columns: 1fr;
+      }
+      .reference-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-sm);
+        gap: var(--space-md);
+      }
+      .course-pills {
+        grid-template-columns: 1fr;
+      }
+      .spec-grid {
+        grid-template-columns: 1fr;
+      }
+      .target-viewport {
+        min-height: 330px;
+        padding: var(--space-md);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page-grid">
+    <!-- Top Header & Range Audio Console -->
+    <header class="range-header">
+      <div class="header-title-group">
+        <h1 class="page-title">ISSF 25m Pistol Range &amp; Timing Simulator</h1>
+        <p class="page-lede">
+          Live turning-target timing console, audible Range Officer commands, and millisecond split-cadence analyzer for 25m Sport, Center-Fire, and Standard Pistol events.
+        </p>
+      </div>
+
+      <div class="audio-controls-bar" role="group" aria-label="Range Audio and Prep Settings">
+        <div class="control-field">
+          <label class="control-label" for="prep-select">Load Prep</label>
+          <select id="prep-select" class="select-input" onchange="onPrepSelectChange(this.value)">
+            <option value="0">Instant Attention (0s)</option>
+            <option value="5">Quick Load (5s)</option>
+            <option value="60">Official ISSF Load (60s)</option>
+          </select>
+        </div>
+
+        <div class="control-field">
+          <label class="control-label" for="volume-slider">Volume</label>
+          <div class="range-slider-wrap">
+            <input type="range" id="volume-slider" min="0" max="100" value="85" oninput="onVolumeChange(this.value)">
+            <span id="volume-pct" class="data-label">85%</span>
+          </div>
+        </div>
+
+        <button type="button" id="voice-toggle-btn" class="btn btn-secondary btn-toggle" aria-pressed="true" onclick="toggleVoiceCommands()">
+          Voice: ON
+        </button>
+
+        <button type="button" id="test-audio-btn" class="btn btn-ghost" onclick="testRangeAudio()">
+          Test Audio
+        </button>
+      </div>
+    </header>
+
+    <!-- Course of Fire Selector -->
+    <section class="course-selector-panel" aria-label="Course of Fire Selection">
+      <div class="course-group">
+        <div class="course-group-label">
+          <span>25m Sport &amp; Center-Fire Pistol</span>
+          <span class="data-label">ISSF Rule 10.12</span>
+        </div>
+        <div class="course-pills">
+          <button type="button" class="course-btn active" data-mode="cf_rapid" onclick="selectCourse('cf_rapid')">
+            <span class="course-btn-title">Rapid Fire Cycle</span>
+            <span class="course-btn-meta">5 × (3.0s / 7.0s)</span>
+          </button>
+          <button type="button" class="course-btn" data-mode="cf_timed" onclick="selectCourse('cf_timed')">
+            <span class="course-btn-title">Timed Fire</span>
+            <span class="course-btn-meta">5 shots · 20s</span>
+          </button>
+          <button type="button" class="course-btn" data-mode="cf_precision" onclick="selectCourse('cf_precision')">
+            <span class="course-btn-title">Precision Stage</span>
+            <span class="course-btn-meta">5 shots · 5 min</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="course-group">
+        <div class="course-group-label">
+          <span>25m Standard Pistol (.22 LR)</span>
+          <span class="data-label">ISSF Rule 10.13</span>
+        </div>
+        <div class="course-pills">
+          <button type="button" class="course-btn" data-mode="stp_150" onclick="selectCourse('stp_150')">
+            <span class="course-btn-title">150s Slow Fire</span>
+            <span class="course-btn-meta">5 shots · 150s</span>
+          </button>
+          <button type="button" class="course-btn" data-mode="stp_20" onclick="selectCourse('stp_20')">
+            <span class="course-btn-title">20s Timed Fire</span>
+            <span class="course-btn-meta">5 shots · 20s</span>
+          </button>
+          <button type="button" class="course-btn" data-mode="stp_10" onclick="selectCourse('stp_10')">
+            <span class="course-btn-title">10s Rapid Fire</span>
+            <span class="course-btn-meta">5 shots · 10s</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Front & Center Range Bay + Live Telemetry -->
+    <section class="range-bay-grid" aria-label="25m Turning Target Range Simulator">
+      <!-- Left: Target Display & Shot Logger -->
+      <div class="panel target-bay">
+        <!-- Range Signal Lights & Countdown Clock -->
+        <div class="range-signal-bar">
+          <div class="signal-lamps" aria-label="Range Timing Indicator Lights">
+            <div id="lamp-unit-red" class="lamp-unit">
+              <span id="lamp-red" class="lamp-orb red" aria-hidden="true"></span>
+              <span class="lamp-text">Red · Stop</span>
+            </div>
+            <div id="lamp-unit-green" class="lamp-unit">
+              <span id="lamp-green" class="lamp-orb green" aria-hidden="true"></span>
+              <span class="lamp-text">Green · Fire</span>
+            </div>
+          </div>
+
+          <div class="phase-readout">
+            <span id="phase-badge" class="phase-badge">Ready on Line</span>
+            <span id="phase-sub" class="phase-sub">Shots: 0 / 5 · Exposure 0 / 1</span>
+          </div>
+
+          <div id="clock-readout" class="clock-readout" aria-live="polite">03.00 s</div>
+        </div>
+
+        <!-- 3D Rotating 25m Target Stage -->
+        <div class="target-viewport">
+          <div class="range-lane-header">
+            <span id="target-type-label" class="lane-tag">Target: ISSF 25m Rapid Fire</span>
+            <span id="ready-rule-label" class="lane-tag">Start: 45° Ready Position</span>
+          </div>
+
+          <div class="target-mount-post" aria-hidden="true"></div>
+
+          <div id="target-carrier" class="target-carrier" aria-label="25 meter turning target">
+            <div id="target-face-front" class="target-face-front" onclick="onTargetFaceClick(event)" title="Click target rings during Green Light to log shot placement and timing">
+              <!-- Dynamic SVG target rendered by JS -->
+              <svg id="target-svg" class="target-svg" viewBox="0 0 500 500" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="ISSF 25m Competition Target"></svg>
+            </div>
+            <div class="target-edge-spine" aria-hidden="true"></div>
+            <div class="target-face-back" aria-hidden="true"></div>
+          </div>
+
+          <div class="edge-status-overlay">
+            <span id="target-orientation-tag" class="lane-tag">Orientation: Face-On (0°)</span>
+            <span id="last-hit-tag" class="lane-tag">Click target face or tap below</span>
+          </div>
+        </div>
+
+        <!-- Prominent Interactive Shot-Tap Logging Button directly below target -->
+        <button type="button" id="shot-tap-btn" class="shot-tap-btn" onpointerdown="onShotTapTrigger(event)">
+          <span class="shot-tap-main">
+            <span id="shot-tap-title" class="shot-tap-title">Log Shot Timing</span>
+            <span id="shot-tap-hint" class="shot-tap-hint">Press Start Sequence, then tap here or press Spacebar on each shot</span>
+          </span>
+          <span class="kbd-key">Space</span>
+        </button>
+
+        <!-- Range Officer Controls -->
+        <div class="range-action-row">
+          <div class="range-action-left">
+            <button type="button" id="start-btn" class="btn btn-primary" onclick="startRangeSequence()">
+              Start Range Sequence
+            </button>
+            <button type="button" id="skip-delay-btn" class="btn btn-secondary" onclick="skipCurrentWait()" disabled>
+              Skip Wait
+            </button>
+            <button type="button" id="stop-btn" class="btn btn-danger" onclick="abortSequence()" disabled>
+              Stop / Cease Fire
+            </button>
+          </div>
+          <div class="range-action-right">
+            <button type="button" id="finish-early-btn" class="btn btn-secondary" onclick="finishSeriesEarly()" disabled>
+              Score Series
+            </button>
+            <button type="button" id="reset-btn" class="btn btn-ghost" onclick="resetCurrentStage()">
+              Reset
+            </button>
+          </div>
+        </div>
+
+        <div id="range-feedback" class="inline-feedback" aria-live="polite">
+          Select a course of fire and press Start Range Sequence. Audio commands synthesize on start.
+        </div>
+      </div>
+
+      <!-- Right: Live Reaction, Split & Cadence Analysis -->
+      <aside class="panel telemetry-panel" aria-label="Shot Reaction and Cadence Telemetry">
+        <div class="panel-header-row">
+          <h2 class="section-heading">Shot Timing &amp; Cadence</h2>
+          <span id="stage-quota-chip" class="status-chip">5 × 3.0s / 7.0s</span>
+        </div>
+
+        <div class="metric-tiles-grid">
+          <div class="metric-tile">
+            <span class="data-label">Reaction Time</span>
+            <span id="metric-reaction" class="metric-value">--</span>
+            <span id="metric-reaction-sub" class="metric-delta">From green light</span>
+          </div>
+          <div class="metric-tile">
+            <span class="data-label">Mean Split / Margin</span>
+            <span id="metric-split" class="metric-value">--</span>
+            <span id="metric-split-sub" class="metric-delta">Between shots</span>
+          </div>
+          <div class="metric-tile">
+            <span class="data-label">Series Elapsed</span>
+            <span id="metric-elapsed" class="metric-value">--</span>
+            <span id="metric-elapsed-sub" class="metric-delta">Active fire time</span>
+          </div>
+          <div class="metric-tile">
+            <span class="data-label">Cadence Spread</span>
+            <span id="metric-spread" class="metric-value">--</span>
+            <span id="metric-spread-sub" class="metric-delta">Min–max variance</span>
+          </div>
+        </div>
+
+        <!-- Cadence Visual Timeline -->
+        <div class="cadence-box">
+          <div class="panel-header-row">
+            <span class="data-label">Shot Cadence Profile</span>
+            <span id="cadence-limit-label" class="data-label">Window: 3.00s × 5</span>
+          </div>
+          <svg id="cadence-svg" class="cadence-svg" viewBox="0 0 420 82" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Shot timing cadence profile"></svg>
+        </div>
+
+        <!-- Per-Shot Breakdown Table -->
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Shot</th>
+                <th class="num">Exp / Time</th>
+                <th class="num">React / Split</th>
+                <th class="num">Margin</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="shot-table-body">
+              <tr>
+                <td colspan="5" style="color: var(--on-surface-variant);">No shots logged in this series yet.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </aside>
+    </section>
+
+    <!-- Saved Session Range Logbook -->
+    <section class="panel logbook-panel" aria-label="Saved Range Session Logbook">
+      <div class="panel-header-row">
+        <div>
+          <h2 class="section-heading">Session Timing Logbook</h2>
+          <span class="data-label">Persisted automatically across sessions</span>
+        </div>
+        <div class="range-action-right">
+          <button type="button" id="export-csv-btn" class="btn btn-secondary" onclick="exportLogbookCsv()" disabled>
+            Export CSV
+          </button>
+          <button type="button" id="clear-log-btn" class="btn btn-ghost" onclick="clearLogbook(this)" disabled>
+            Clear Log
+          </button>
+        </div>
+      </div>
+
+      <div id="logbook-empty" class="empty-state">
+        <span>No completed series logged yet. Run any course of fire above and tap <strong>Log Shot Timing</strong> (or press <strong>Spacebar</strong>) to record reaction time and cadence data.</span>
+        <button type="button" class="btn btn-primary" onclick="startRangeSequence()">Run First Series</button>
+      </div>
+
+      <div id="logbook-table-wrap" class="table-scroll" style="display: none;">
+        <table>
+          <thead>
+            <tr>
+              <th>Stage</th>
+              <th class="num">Shots</th>
+              <th class="num">Reaction</th>
+              <th class="num">Avg Split</th>
+              <th class="num">Spread</th>
+              <th>Outcome</th>
+            </tr>
+          </thead>
+          <tbody id="logbook-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Reference & Rules Panels -->
+    <section class="reference-section" aria-label="ISSF Reference and Technical Specifications">
+      <h2 class="section-heading">Competition Standards, Mechanics &amp; Equipment Reference</h2>
+
+      <div class="reference-grid">
+        <!-- 1. Standard Pistol World Record -->
+        <article class="ref-card">
+          <div class="ref-card-header">
+            <h3 class="ref-card-title">ISSF 25m Standard Pistol World Record</h3>
+            <span class="status-chip">Caracas 1983</span>
+          </div>
+
+          <div class="record-hero-banner">
+            <div class="record-score-num">584<span style="font-size: 0.55em; color: var(--on-surface-variant);">/600</span></div>
+            <div>
+              <div class="record-meta-title">Erich (Eric) Buljung — USA</div>
+              <div class="record-meta-sub">1983 ISSF World Championships · Caracas, Venezuela</div>
+            </div>
+          </div>
+
+          <p class="ref-prose">
+            Fired with a <strong>Hämmerli International 208</strong> in .22 LR on the International Precision Target (1.97 in / 50 mm 10-ring at 25 meters). Because ISSF Standard Pistol targets were not altered in the 1989 rule revision, the Men’s World Record was never reset—allowing Buljung’s 1983 mark to stand for over four decades.
+          </p>
+
+          <div class="spec-grid">
+            <div class="spec-cell">
+              <span class="data-label">Championship Course</span>
+              <span class="spec-val">3 × 20 (60 Shots)</span>
+            </div>
+            <div class="spec-cell">
+              <span class="data-label">Stage Sequence</span>
+              <span class="spec-val">150s · 20s · 10s</span>
+            </div>
+            <div class="spec-cell">
+              <span class="data-label">Competitive Club</span>
+              <span class="spec-val">530 – 550 pts</span>
+            </div>
+            <div class="spec-cell">
+              <span class="data-label">World-Class Benchmark</span>
+              <span class="spec-val">570+ pts</span>
+            </div>
+          </div>
+        </article>
+
+        <!-- 2. 45-Degree Ready Position Guide -->
+        <article class="ref-card">
+          <div class="ref-card-header">
+            <h3 class="ref-card-title">45-Degree Ready Position &amp; Sight Focus</h3>
+            <span class="status-chip">ISSF Rule 5.12 &amp; 10.13</span>
+          </div>
+
+          <div class="posture-diagram-well">
+            <svg class="posture-svg" viewBox="0 0 540 210" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="45-Degree Ready Position and Front Sight Focus Diagram">
+              <!-- Ground / Firing Line -->
+              <line x1="20" y1="190" x2="330" y2="190" stroke="var(--outline)" stroke-width="1.5"/>
+              <rect x="195" y="128" width="66" height="62" fill="var(--diagram-bench)" stroke="var(--outline)" stroke-width="1"/>
+              <text x="228" y="144" text-anchor="middle" fill="var(--on-surface-variant)" font-family="Geist Mono, monospace" font-size="9">BENCH</text>
+
+              <!-- Shooter Torso & Head -->
+              <circle cx="115" cy="44" r="14" fill="none" stroke="var(--diagram-figure)" stroke-width="2.5"/>
+              <line x1="115" y1="58" x2="112" y2="122" stroke="var(--diagram-figure)" stroke-width="3"/>
+              <line x1="112" y1="122" x2="100" y2="188" stroke="var(--diagram-figure)" stroke-width="2.5"/>
+              <line x1="112" y1="122" x2="128" y2="188" stroke="var(--diagram-figure)" stroke-width="2.5"/>
+              <!-- Non-shooting arm -->
+              <line x1="114" y1="70" x2="94" y2="118" stroke="var(--secondary)" stroke-width="2"/>
+
+              <!-- Horizontal Reference Line from Shoulder -->
+              <line x1="116" y1="68" x2="295" y2="68" stroke="var(--data-context)" stroke-width="1" stroke-dasharray="4 4"/>
+              <text x="298" y="71" fill="var(--on-surface-variant)" font-family="Geist Mono, monospace" font-size="9">EYE LEVEL</text>
+
+              <!-- Raised Shooting Arm (Green Light) -->
+              <line x1="116" y1="68" x2="204" y2="68" stroke="var(--tertiary)" stroke-width="2" stroke-dasharray="3 3" opacity="0.55"/>
+              <rect x="204" y="61" width="26" height="7" fill="var(--tertiary)" opacity="0.55"/>
+
+              <!-- 45-Degree Ready Arm (Attention / Red Light) -->
+              <line x1="116" y1="68" x2="180" y2="132" stroke="var(--primary)" stroke-width="3.2"/>
+              <!-- Pistol at 45 degrees -->
+              <g transform="translate(180,132) rotate(45)">
+                <rect x="0" y="-4" width="26" height="6" fill="var(--primary)"/>
+                <rect x="-2" y="2" width="8" height="12" fill="var(--primary)"/>
+              </g>
+
+              <!-- 45-degree arc indicator -->
+              <path d="M 164 68 A 48 48 0 0 1 150 102" fill="none" stroke="var(--diagram-arc)" stroke-width="2"/>
+              <text x="169" y="96" fill="var(--diagram-arc)" font-family="Geist Mono, monospace" font-size="11" font-weight="600">45°</text>
+
+              <!-- Lift Arrow -->
+              <path d="M 218 118 Q 232 95 224 76" fill="none" stroke="var(--primary)" stroke-width="1.8"/>
+              <polygon points="224,72 219,80 229,80" fill="var(--primary)"/>
+              <text x="236" y="102" fill="var(--primary)" font-family="Geist Mono, monospace" font-size="9">SMOOTH LIFT</text>
+
+              <!-- Divider -->
+              <line x1="355" y1="16" x2="355" y2="194" stroke="var(--outline-variant)" stroke-width="1"/>
+
+              <!-- Right Inset: Front Sight Focus Picture -->
+              <text x="448" y="26" text-anchor="middle" fill="var(--on-surface-variant)" font-family="Geist Mono, monospace" font-size="10">FRONT SIGHT FOCUS</text>
+              <!-- Soft blurred target bullseye in background -->
+              <circle cx="448" cy="96" r="36" fill="var(--target-black)" stroke="var(--outline)" stroke-width="1" opacity="0.6"/>
+              <!-- Rear sight notch -->
+              <path d="M 386 122 L 424 122 L 424 162 L 472 162 L 472 122 L 510 122 L 510 178 L 386 178 Z" fill="var(--surface-container-high)" stroke="var(--outline)" stroke-width="1.5"/>
+              <!-- Crisp front blade centered in notch -->
+              <rect x="438" y="118" width="20" height="44" fill="var(--primary)" stroke="var(--on-primary)" stroke-width="1"/>
+              <line x1="386" y1="122" x2="510" y2="122" stroke="var(--tertiary)" stroke-width="1" stroke-dasharray="2 3" opacity="0.6"/>
+              <text x="448" y="196" text-anchor="middle" fill="var(--primary)" font-family="Geist Mono, monospace" font-size="9">EQUAL LIGHT · LEVEL TOPS</text>
+            </svg>
+          </div>
+
+          <ul class="rule-list">
+            <li class="rule-item">
+              <div class="rule-item-head">
+                <span class="rule-item-title">1. Unmoved 45° Ready Hold</span>
+                <span class="data-label">Red Light</span>
+              </div>
+              <span class="rule-item-desc">Stand unsupported holding the pistol one-handed with arm extended downward at 45°. Pistol may not rest on the bench and must stay motionless until the green light illuminates.</span>
+            </li>
+            <li class="rule-item">
+              <div class="rule-item-head">
+                <span class="rule-item-title">2. Smooth Lift &amp; Front Sight Focus</span>
+                <span class="data-label">Green Light</span>
+              </div>
+              <span class="rule-item-desc">Raise smoothly to eye level along a straight vertical arc. Lock visual focus sharply onto the front sight blade centered in the rear notch, allowing the target black to sit slightly soft.</span>
+            </li>
+            <li class="rule-item">
+              <div class="rule-item-head">
+                <span class="rule-item-title">3. Unconditional Trigger Commitment</span>
+                <span class="data-label">20s / 10s / 3s</span>
+              </div>
+              <span class="rule-item-desc">In rapid stages, press cleanly on a “good enough” sight picture rather than stalling for perfection. Maintain wrist tension through recoil so the muzzle settles naturally back on axis.</span>
+            </li>
+          </ul>
+        </article>
+
+        <!-- 3. Hämmerli Model 208 Target Pistol Specifications (Strictly Imperial) -->
+        <article class="ref-card">
+          <div class="ref-card-header">
+            <h3 class="ref-card-title">Hämmerli Model 208 Target Pistol Specifications</h3>
+            <span class="status-chip">Imperial Units</span>
+          </div>
+
+          <p class="ref-prose">
+            Manufactured in Lenzburg, Switzerland through 665 precision machining operations, the <strong>Hämmerli Model 208</strong> uses a simple blowback fixed-barrel action, heel-release 8-round steel magazine, orthopedic walnut grip with adjustable palm shelf, and modular barrel weights to balance recoil harmonics.
+          </p>
+
+          <div class="spec-grid">
+            <div class="spec-cell">
+              <span class="data-label">Min Trigger Pull (.22 LR / CF)</span>
+              <span class="spec-val">2.2 lbs / 3.0 lbs</span>
+            </div>
+            <div class="spec-cell">
+              <span class="data-label">Max Pistol Weight</span>
+              <span class="spec-val">3.09 lbs</span>
+            </div>
+            <div class="spec-cell">
+              <span class="data-label">Max Barrel Length</span>
+              <span class="spec-val">6.0 in</span>
+            </div>
+            <div class="spec-cell">
+              <span class="data-label">Max Sight Radius</span>
+              <span class="spec-val">8.6 in</span>
+            </div>
+            <div class="spec-cell">
+              <span class="data-label">Max Inspection Box Size</span>
+              <span class="spec-val">11.8 × 5.9 × 1.97 in</span>
+            </div>
+            <div class="spec-cell">
+              <span class="data-label">Target Distance</span>
+              <span class="spec-val">25 yards</span>
+            </div>
+          </div>
+
+          <p class="ref-prose">
+            <strong>Action &amp; Sights:</strong> Single-stage trigger adjustable for overtravel; open mechanical sights only (undercut target front blade, frame-mounted windage/elevation rear sight). No optical sights, lasers, or muzzle brakes permitted.
+          </p>
+        </article>
+
+        <!-- 4. Equipment & Attire Regulations -->
+        <article class="ref-card">
+          <div class="ref-card-header">
+            <h3 class="ref-card-title">ISSF Equipment &amp; Attire Regulations</h3>
+            <span class="status-chip">Compliance</span>
+          </div>
+
+          <ul class="rule-list">
+            <li class="rule-item">
+              <div class="rule-item-head">
+                <span class="rule-item-title">Low-Cut Footwear Only</span>
+                <span class="shot-badge ok">Checked</span>
+              </div>
+              <span class="rule-item-desc">Only low-sided shoes that do not cover the ankle bone are permitted. High-tops, boots, and sandals are prohibited.</span>
+            </li>
+            <li class="rule-item">
+              <div class="rule-item-head">
+                <span class="rule-item-title">Eye Protection &amp; Blinders</span>
+                <span class="shot-badge ok">Max 30 mm</span>
+              </div>
+              <span class="rule-item-desc">Shooting glasses are mandatory. A front non-aiming eye blinder up to 30 mm wide is permitted; side blinders are strictly prohibited.</span>
+            </li>
+            <li class="rule-item">
+              <div class="rule-item-head">
+                <span class="rule-item-title">Passive Hearing Protection</span>
+                <span class="shot-badge ok">No Comms</span>
+              </div>
+              <span class="rule-item-desc">Passive sound-reducing earplugs or earmuffs only. Electronic sound-enhancing headsets, radios, mobile phones, and music players are barred forward of the ready line.</span>
+            </li>
+            <li class="rule-item">
+              <div class="rule-item-head">
+                <span class="rule-item-title">Bare Uncovered Shooting Wrist</span>
+                <span class="shot-badge ok">One-Handed</span>
+              </div>
+              <span class="rule-item-desc">The shooting hand and wrist must remain visibly free of any rigid support. Wristwatches, wristbands, bracelets, and shooting gloves are prohibited.</span>
+            </li>
+            <li class="rule-item">
+              <div class="rule-item-head">
+                <span class="rule-item-title">Athletic Dress Code</span>
+                <span class="shot-badge ok">Bib Visible</span>
+              </div>
+              <span class="rule-item-desc">Sportswear or national team tracksuits required. Blue jeans, camouflage, sleeveless T-shirts, shorts more than 15 cm above the knee, and non-sporting earth tones are prohibited.</span>
+            </li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
+    <footer class="sources-footer">
+      Sources: ISSF Official Statutes, Rules and Regulations &amp; Training Manual Pistol for ISSF Range Officials &amp; Judges; NRA International Style Pistol Rules; American Rifleman (“Hammerli &amp; International Handgun Competition”); Wikipedia (“ISSF 25 meter standard pistol”, “25 m Standardpistole”, “Sport pistol”); TargetLog &amp; PewPewLife 25m Standard Pistol guides.
+    </footer>
+  </main>
+
+  <api-shim></api-shim>
+  <script>
+    // =========================================================================
+    // Course Definitions
+    // =========================================================================
+    const COURSES = {
+      cf_rapid: {
+        id: `cf_rapid`,
+        name: `Sport & CF Rapid Fire`,
+        group: `Sport & Center-Fire`,
+        targetType: `rapid`,
+        targetLabel: `Target: ISSF 25m Rapid Fire`,
+        readyRule: `Start: 45° Ready Position`,
+        quotaChip: `5 × 3.0s / 7.0s`,
+        exposures: 5,
+        exposureSec: 3.0,
+        betweenDelaySec: 7.0,
+        attentionSec: 7.0,
+        shotsExpected: 5,
+        onePerExposure: true
+      },
+      cf_timed: {
+        id: `cf_timed`,
+        name: `Sport & CF Timed Fire`,
+        group: `Sport & Center-Fire`,
+        targetType: `precision`,
+        targetLabel: `Target: ISSF 25m Precision`,
+        readyRule: `Start: 45° Ready Position`,
+        quotaChip: `5 Shots · 20s`,
+        exposures: 1,
+        exposureSec: 20.0,
+        betweenDelaySec: 0,
+        attentionSec: 7.0,
+        shotsExpected: 5,
+        onePerExposure: false
+      },
+      cf_precision: {
+        id: `cf_precision`,
+        name: `Sport & CF Precision Stage`,
+        group: `Sport & Center-Fire`,
+        targetType: `precision`,
+        targetLabel: `Target: ISSF 25m Precision`,
+        readyRule: `Self-Paced · 5 Min Stage`,
+        quotaChip: `5 Shots · 5:00`,
+        exposures: 1,
+        exposureSec: 300.0,
+        betweenDelaySec: 0,
+        attentionSec: 7.0,
+        shotsExpected: 5,
+        onePerExposure: false
+      },
+      stp_150: {
+        id: `stp_150`,
+        name: `Standard Pistol · 150s`,
+        group: `Standard Pistol`,
+        targetType: `precision`,
+        targetLabel: `Target: ISSF 25m Precision`,
+        readyRule: `Start: Free / Ready on Line`,
+        quotaChip: `5 Shots · 150s`,
+        exposures: 1,
+        exposureSec: 150.0,
+        betweenDelaySec: 0,
+        attentionSec: 7.0,
+        shotsExpected: 5,
+        onePerExposure: false
+      },
+      stp_20: {
+        id: `stp_20`,
+        name: `Standard Pistol · 20s`,
+        group: `Standard Pistol`,
+        targetType: `precision`,
+        targetLabel: `Target: ISSF 25m Precision`,
+        readyRule: `Start: 45° Ready Position`,
+        quotaChip: `5 Shots · 20s`,
+        exposures: 1,
+        exposureSec: 20.0,
+        betweenDelaySec: 0,
+        attentionSec: 7.0,
+        shotsExpected: 5,
+        onePerExposure: false
+      },
+      stp_10: {
+        id: `stp_10`,
+        name: `Standard Pistol · 10s`,
+        group: `Standard Pistol`,
+        targetType: `precision`,
+        targetLabel: `Target: ISSF 25m Precision`,
+        readyRule: `Start: 45° Ready Position`,
+        quotaChip: `5 Shots · 10s`,
+        exposures: 1,
+        exposureSec: 10.0,
+        betweenDelaySec: 0,
+        attentionSec: 7.0,
+        shotsExpected: 5,
+        onePerExposure: false
+      }
+    };
+
+    // =========================================================================
+    // Application State
+    // =========================================================================
+    let appState = {
+      selectedCourse: `cf_rapid`,
+      prepSeconds: 0,
+      voiceEnabled: true,
+      volume: 85,
+      history: []
+    };
+
+    let sim = {
+      phase: `IDLE`, // IDLE | PREP_LOAD | ATTENTION_DELAY | FIRE_EXPOSURE | PAUSE_BETWEEN | COMPLETED
+      phaseStartPerf: 0,
+      phaseDurationMs: 0,
+      seriesStartPerf: 0,
+      exposureIndex: 0, // 1-based during run
+      shots: [],        // { shotNum, exposureIdx, reactionMs, splitMs, elapsedMs, marginMs, ringLabel, x, y, status }
+      hitsOnTarget: [], // { x, y, ringLabel }
+      rafId: null,
+      lastRenderedSecond: -1
+    };
+
+    let audioCtx = null;
+
+    // =========================================================================
+    // Web Audio & SpeechSynthesis Engine
+    // =========================================================================
+    function ensureAudioContext() {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return null;
+      if (!audioCtx) {
+        audioCtx = new Ctx();
+      }
+      if (audioCtx.state === `suspended`) {
+        audioCtx.resume().catch(function() {});
+      }
+      return audioCtx;
+    }
+
+    function playTone(freqHz, durationMs, type, delaySec) {
+      const vol = Math.max(0, Math.min(1, appState.volume / 100));
+      if (vol <= 0.005) return;
+      const ctx = ensureAudioContext();
+      if (!ctx) return;
+
+      const startAt = ctx.currentTime + (delaySec || 0);
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type || `sine`;
+      osc.frequency.setValueAtTime(freqHz, startAt);
+
+      gain.gain.setValueAtTime(0.0001, startAt);
+      gain.gain.exponentialRampToValueAtTime(vol * 0.35, startAt + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, startAt + durationMs / 1000);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(startAt);
+      osc.stop(startAt + durationMs / 1000 + 0.02);
+    }
+
+    function playStartBeep() {
+      // Crisp 1050 Hz range start horn
+      playTone(1050, 260, `triangle`, 0);
+    }
+
+    function playStopBeep() {
+      // Authoritative 680 Hz + 540 Hz dual stop horn
+      playTone(680, 220, `sawtooth`, 0);
+      playTone(540, 240, `triangle`, 0.06);
+    }
+
+    function playShotClickSound() {
+      playTone(1650, 45, `sine`, 0);
+    }
+
+    function speakCommand(text) {
+      if (!appState.voiceEnabled) return;
+      if (appState.volume <= 0) return;
+      if (!(`speechSynthesis` in window)) return;
+      try {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = `en-US`;
+        utter.rate = 0.98;
+        utter.pitch = 0.92;
+        utter.volume = Math.max(0, Math.min(1, appState.volume / 100));
+        const voices = window.speechSynthesis.getVoices();
+        if (voices && voices.length > 0) {
+          const enVoice = voices.find(function(v) {
+            return v.lang && v.lang.toLowerCase().startsWith(`en`);
+          });
+          if (enVoice) utter.voice = enVoice;
+        }
+        window.speechSynthesis.speak(utter);
+      } catch (e) {
+        // Silent fallback if browser blocks speech
+      }
+    }
+
+    // =========================================================================
+    // Persistence Helpers (notebookAppApi)
+    // =========================================================================
+    async function persistState() {
+      if (!window.notebookAppApi || typeof window.notebookAppApi.setAppState !== `function`) return;
+      try {
+        await window.notebookAppApi.setAppState({
+          selectedCourse: appState.selectedCourse,
+          prepSeconds: appState.prepSeconds,
+          voiceEnabled: appState.voiceEnabled,
+          volume: appState.volume,
+          history: appState.history.slice(0, 40)
+        });
+      } catch (e) {
+        // Ignore transient storage errors
+      }
+    }
+
+    async function loadPersistedState() {
+      if (!window.notebookAppApi || typeof window.notebookAppApi.getAppState !== `function`) return;
+      try {
+        const saved = await window.notebookAppApi.getAppState();
+        if (saved && typeof saved === `object`) {
+          if (saved.selectedCourse && COURSES[saved.selectedCourse]) {
+            appState.selectedCourse = saved.selectedCourse;
+          }
+          if (typeof saved.prepSeconds === `number`) {
+            appState.prepSeconds = saved.prepSeconds;
+          }
+          if (typeof saved.voiceEnabled === `boolean`) {
+            appState.voiceEnabled = saved.voiceEnabled;
+          }
+          if (typeof saved.volume === `number`) {
+            appState.volume = saved.volume;
+          }
+          if (Array.isArray(saved.history)) {
+            appState.history = saved.history;
+          }
+        }
+      } catch (e) {
+        // Start cleanly with defaults
+      }
+    }
+
+    // =========================================================================
+    // Header Control Handlers (Hoisted)
+    // =========================================================================
+    function onPrepSelectChange(val) {
+      appState.prepSeconds = parseInt(val, 10) || 0;
+      persistState();
+    }
+
+    function onVolumeChange(val) {
+      appState.volume = Math.max(0, Math.min(100, parseInt(val, 10) || 0));
+      const pctEl = document.getElementById(`volume-pct`);
+      if (pctEl) pctEl.textContent = `${appState.volume}%`;
+      persistState();
+    }
+
+    function toggleVoiceCommands() {
+      appState.voiceEnabled = !appState.voiceEnabled;
+      const btn = document.getElementById(`voice-toggle-btn`);
+      if (btn) {
+        btn.setAttribute(`aria-pressed`, appState.voiceEnabled ? `true` : `false`);
+        btn.textContent = appState.voiceEnabled ? `Voice: ON` : `Voice: OFF`;
+      }
+      persistState();
+    }
+
+    function testRangeAudio() {
+      ensureAudioContext();
+      playStartBeep();
+      speakCommand(`Attention! Range audio ready.`);
+      setFeedback(`Audio verified: Start beep and spoken command "Attention!" triggered.`, `is-good`);
+    }
+
+    // =========================================================================
+    // SVG Target Rendering (ISSF 25m Precision & 25m Rapid Fire)
+    // =========================================================================
+    function renderTargetSvg() {
+      const svg = document.getElementById(`target-svg`);
+      if (!svg) return;
+      const course = COURSES[appState.selectedCourse];
+      const cx = 250;
+      const cy = 250;
+      let parts = [];
+
+      // Paper background
+      parts.push(`<rect x="0" y="0" width="500" height="500" fill="var(--target-paper)"/>`);
+
+      if (course.targetType === `rapid`) {
+        // ISSF 25m Rapid Fire Target: 500mm(5), 420mm(6), 340mm(7), 260mm(8), 180mm(9), 100mm(10), 50mm(Inner 10)
+        parts.push(`<circle cx="${cx}" cy="${cy}" r="250" fill="var(--target-black)"/>`);
+        const radii = [
+          { r: 250, ring: `5` },
+          { r: 210, ring: `6` },
+          { r: 170, ring: `7` },
+          { r: 130, ring: `8` },
+          { r: 90, ring: `9` },
+          { r: 50, ring: `10` },
+          { r: 25, ring: `` }
+        ];
+        radii.forEach(function(item) {
+          parts.push(`<circle cx="${cx}" cy="${cy}" r="${item.r}" fill="none" stroke="var(--target-ring-dark)" stroke-width="1.2"/>`);
+        });
+        // Signature white horizontal aiming reference wings
+        parts.push(`<rect x="44" y="246" width="122" height="8" fill="var(--target-paper)" opacity="0.92"/>`);
+        parts.push(`<rect x="334" y="246" width="122" height="8" fill="var(--target-paper)" opacity="0.92"/>`);
+
+        // Ring numerals (5..9) top & bottom
+        const nums = [
+          { val: `5`, yTop: 22, yBot: 486 },
+          { val: `6`, yTop: 62, yBot: 446 },
+          { val: `7`, yTop: 102, yBot: 406 },
+          { val: `8`, yTop: 142, yBot: 366 },
+          { val: `9`, yTop: 184, yBot: 325 }
+        ];
+        nums.forEach(function(n) {
+          parts.push(`<text x="${cx}" y="${n.yTop}" text-anchor="middle" fill="var(--target-ring-dark)" font-family="Geist Mono, monospace" font-size="14" font-weight="600">${n.val}</text>`);
+          parts.push(`<text x="${cx}" y="${n.yBot}" text-anchor="middle" fill="var(--target-ring-dark)" font-family="Geist Mono, monospace" font-size="14" font-weight="600">${n.val}</text>`);
+        });
+      } else {
+        // ISSF 25m / 50m Precision Target: 1..10 (25mm step per ring radius; black zone is 7..10 = r 100mm)
+        const rings = [
+          { r: 250, black: false },
+          { r: 225, black: false },
+          { r: 200, black: false },
+          { r: 175, black: false },
+          { r: 150, black: false },
+          { r: 125, black: false },
+          { r: 100, black: true },
+          { r: 75, black: true },
+          { r: 50, black: true },
+          { r: 25, black: true },
+          { r: 12.5, black: true }
+        ];
+        rings.forEach(function(item) {
+          const fill = item.black ? `var(--target-black)` : `none`;
+          const stroke = item.r <= 100 ? `var(--target-ring-dark)` : `var(--target-ring-light)`;
+          parts.push(`<circle cx="${cx}" cy="${cy}" r="${item.r}" fill="${fill}" stroke="${stroke}" stroke-width="1.1"/>`);
+        });
+
+        // Ring numerals 1..8 across 4 cardinal axes
+        const labels = [
+          { v: `1`, d: 237, dark: true },
+          { v: `2`, d: 212, dark: true },
+          { v: `3`, d: 187, dark: true },
+          { v: `4`, d: 162, dark: true },
+          { v: `5`, d: 137, dark: true },
+          { v: `6`, d: 112, dark: true },
+          { v: `7`, d: 87, dark: false },
+          { v: `8`, d: 62, dark: false }
+        ];
+        labels.forEach(function(lb) {
+          const fill = lb.dark ? `var(--target-ring-light)` : `var(--target-ring-dark)`;
+          parts.push(`<text x="${cx}" y="${cy - lb.d + 4}" text-anchor="middle" fill="${fill}" font-family="Geist Mono, monospace" font-size="11" font-weight="600">${lb.v}</text>`);
+          parts.push(`<text x="${cx}" y="${cy + lb.d + 4}" text-anchor="middle" fill="${fill}" font-family="Geist Mono, monospace" font-size="11" font-weight="600">${lb.v}</text>`);
+          parts.push(`<text x="${cx - lb.d}" y="${cy + 4}" text-anchor="middle" fill="${fill}" font-family="Geist Mono, monospace" font-size="11" font-weight="600">${lb.v}</text>`);
+          parts.push(`<text x="${cx + lb.d}" y="${cy + 4}" text-anchor="middle" fill="${fill}" font-family="Geist Mono, monospace" font-size="11" font-weight="600">${lb.v}</text>`);
+        });
+      }
+
+      // Render logged target hits (.22 LR 5.6mm diameter => radius ~3.5px visual pip for crisp legibility)
+      sim.hitsOnTarget.forEach(function(hit, idx) {
+        parts.push(`<circle cx="${hit.x.toFixed(1)}" cy="${hit.y.toFixed(1)}" r="5" fill="var(--shot-hole)" stroke="var(--shot-hole-stroke)" stroke-width="1.4"/>`);
+        parts.push(`<text x="${(hit.x + 8).toFixed(1)}" y="${(hit.y - 6).toFixed(1)}" fill="var(--primary)" font-family="Geist Mono, monospace" font-size="12" font-weight="600">#${idx + 1}</text>`);
+      });
+
+      svg.innerHTML = parts.join(``);
+    }
+
+    function scoreTargetClick(xMm, yMm, targetType) {
+      const dist = Math.hypot(xMm - 250, yMm - 250);
+      // .22 LR bullet radius = 2.8mm inward edge gauge touch
+      const effDist = Math.max(0, dist - 2.8);
+
+      if (targetType === `rapid`) {
+        if (effDist <= 25) return `10X`;
+        if (effDist <= 50) return `10`;
+        if (effDist <= 90) return `9`;
+        if (effDist <= 130) return `8`;
+        if (effDist <= 170) return `7`;
+        if (effDist <= 210) return `6`;
+        if (effDist <= 250) return `5`;
+        return `MISS`;
+      } else {
+        if (effDist <= 12.5) return `10X`;
+        if (effDist <= 25) return `10`;
+        if (effDist <= 50) return `9`;
+        if (effDist <= 75) return `8`;
+        if (effDist <= 100) return `7`;
+        if (effDist <= 125) return `6`;
+        if (effDist <= 150) return `5`;
+        if (effDist <= 175) return `4`;
+        if (effDist <= 200) return `3`;
+        if (effDist <= 225) return `2`;
+        if (effDist <= 250) return `1`;
+        return `MISS`;
+      }
+    }
+
+    // =========================================================================
+    // Course Selection & Simulation Lifecycle
+    // =========================================================================
+    function selectCourse(courseId) {
+      if (!COURSES[courseId]) return;
+      stopRaf();
+      appState.selectedCourse = courseId;
+      persistState();
+
+      document.querySelectorAll(`.course-btn`).forEach(function(btn) {
+        btn.classList.toggle(`active`, btn.dataset.mode === courseId);
+      });
+
+      resetCurrentStage();
+    }
+
+    function stopRaf() {
+      if (sim.rafId !== null) {
+        cancelAnimationFrame(sim.rafId);
+        sim.rafId = null;
+      }
+    }
+
+    function resetCurrentStage() {
+      stopRaf();
+      const course = COURSES[appState.selectedCourse];
+      sim.phase = `IDLE`;
+      sim.phaseStartPerf = 0;
+      sim.phaseDurationMs = course.exposureSec * 1000;
+      sim.seriesStartPerf = 0;
+      sim.exposureIndex = 0;
+      sim.shots = [];
+      sim.hitsOnTarget = [];
+      sim.lastRenderedSecond = -1;
+
+      const targetLabelEl = document.getElementById(`target-type-label`);
+      const readyRuleEl = document.getElementById(`ready-rule-label`);
+      const quotaEl = document.getElementById(`stage-quota-chip`);
+      const limitLabelEl = document.getElementById(`cadence-limit-label`);
+      const lastHitEl = document.getElementById(`last-hit-tag`);
+
+      if (targetLabelEl) targetLabelEl.textContent = course.targetLabel;
+      if (readyRuleEl) readyRuleEl.textContent = course.readyRule;
+      if (quotaEl) quotaEl.textContent = course.quotaChip;
+      if (limitLabelEl) {
+        limitLabelEl.textContent = course.exposures > 1
+          ? `Window: ${course.exposureSec.toFixed(2)}s × ${course.exposures}`
+          : `Stage Limit: ${formatSecondsLabel(course.exposureSec)}`;
+      }
+      if (lastHitEl) lastHitEl.textContent = `Click target face or tap below`;
+
+      setFeedback(`${course.name} selected. Press Start Range Sequence to begin.`, ``);
+      renderTargetSvg();
+      updateRangeUi();
+      renderTelemetry();
+    }
+
+    function startRangeSequence() {
+      ensureAudioContext();
+      stopRaf();
+      const course = COURSES[appState.selectedCourse];
+
+      sim.shots = [];
+      sim.hitsOnTarget = [];
+      sim.exposureIndex = 0;
+      sim.seriesStartPerf = 0;
+      renderTargetSvg();
+
+      if (appState.prepSeconds > 0) {
+        enterPhase(`PREP_LOAD`, appState.prepSeconds * 1000);
+        speakCommand(`Load!`);
+        setFeedback(`LOAD phase (${appState.prepSeconds}s). Prepare 5 cartridges and verify stance.`, `is-warn`);
+      } else {
+        beginAttentionDelay();
+      }
+      startRaf();
+    }
+
+    function beginAttentionDelay() {
+      const course = COURSES[appState.selectedCourse];
+      enterPhase(`ATTENTION_DELAY`, course.attentionSec * 1000);
+      speakCommand(`Attention!`);
+      setFeedback(`ATTENTION! Target turned edge-on for 7.0s — hold 45° ready position.`, `is-error`);
+    }
+
+    function beginNextExposure() {
+      const course = COURSES[appState.selectedCourse];
+      sim.exposureIndex += 1;
+      if (sim.exposureIndex === 1) {
+        sim.seriesStartPerf = performance.now();
+      }
+      enterPhase(`FIRE_EXPOSURE`, course.exposureSec * 1000);
+      playStartBeep();
+      setFeedback(`GREEN LIGHT — Exposure ${sim.exposureIndex} of ${course.exposures}. Fire & tap LOG SHOT!`, `is-good`);
+    }
+
+    function beginPauseBetween() {
+      const course = COURSES[appState.selectedCourse];
+      playStopBeep();
+      enterPhase(`PAUSE_BETWEEN`, course.betweenDelaySec * 1000);
+      setFeedback(`Edge-on pause (7.0s). Return to 45° ready position for Exposure ${sim.exposureIndex + 1}.`, `is-error`);
+    }
+
+    function completeSeries(wasAborted) {
+      stopRaf();
+      playStopBeep();
+      if (!wasAborted) {
+        speakCommand(`Stop! Unload!`);
+      } else {
+        speakCommand(`Cease fire! Stop!`);
+      }
+      sim.phase = `COMPLETED`;
+      sim.phaseStartPerf = performance.now();
+      sim.phaseDurationMs = 0;
+
+      if (!wasAborted && sim.shots.length > 0) {
+        saveSeriesToLogbook();
+      }
+
+      const course = COURSES[appState.selectedCourse];
+      if (wasAborted) {
+        setFeedback(`Cease fire issued. Target turned edge-on.`, `is-error`);
+      } else {
+        setFeedback(`STOP! ${course.name} complete — ${sim.shots.length} of ${course.shotsExpected} shots logged.`, `is-good`);
+      }
+
+      updateRangeUi();
+      renderTelemetry();
+    }
+
+    function skipCurrentWait() {
+      if (sim.phase === `PREP_LOAD`) {
+        beginAttentionDelay();
+        return;
+      }
+      if (sim.phase === `ATTENTION_DELAY`) {
+        beginNextExposure();
+        return;
+      }
+      if (sim.phase === `PAUSE_BETWEEN`) {
+        beginNextExposure();
+      }
+    }
+
+    function abortSequence() {
+      if (sim.phase === `IDLE` || sim.phase === `COMPLETED`) return;
+      completeSeries(true);
+    }
+
+    function finishSeriesEarly() {
+      if (sim.phase !== `FIRE_EXPOSURE`) return;
+      completeSeries(false);
+    }
+
+    function enterPhase(phaseName, durationMs) {
+      sim.phase = phaseName;
+      sim.phaseStartPerf = performance.now();
+      sim.phaseDurationMs = durationMs;
+      sim.lastRenderedSecond = -1;
+      updateRangeUi();
+      renderTelemetry();
+    }
+
+    function startRaf() {
+      stopRaf();
+      function tick(now) {
+        updateTimerTick(now);
+        if (sim.phase !== `IDLE` && sim.phase !== `COMPLETED`) {
+          sim.rafId = requestAnimationFrame(tick);
+        }
+      }
+      sim.rafId = requestAnimationFrame(tick);
+    }
+
+    function updateTimerTick(now) {
+      const course = COURSES[appState.selectedCourse];
+      const elapsed = now - sim.phaseStartPerf;
+      const remainingMs = Math.max(0, sim.phaseDurationMs - elapsed);
+
+      const clockEl = document.getElementById(`clock-readout`);
+      if (clockEl) {
+        clockEl.textContent = formatClockMs(remainingMs, sim.phase === `FIRE_EXPOSURE` && course.exposureSec >= 60);
+      }
+
+      if (remainingMs <= 0) {
+        if (sim.phase === `PREP_LOAD`) {
+          beginAttentionDelay();
+        } else if (sim.phase === `ATTENTION_DELAY`) {
+          beginNextExposure();
+        } else if (sim.phase === `FIRE_EXPOSURE`) {
+          if (sim.exposureIndex < course.exposures) {
+            beginPauseBetween();
+          } else {
+            completeSeries(false);
+          }
+        } else if (sim.phase === `PAUSE_BETWEEN`) {
+          beginNextExposure();
+        }
+      }
+    }
+
+    // =========================================================================
+    // Shot-Tap & Target Click Logging
+    // =========================================================================
+    function onShotTapTrigger(event) {
+      if (event) event.preventDefault();
+      recordShotInteraction(null, null, null);
+    }
+
+    function onTargetFaceClick(event) {
+      const svg = document.getElementById(`target-svg`);
+      if (!svg) return;
+      const rect = svg.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+
+      const xMm = ((event.clientX - rect.left) / rect.width) * 500;
+      const yMm = ((event.clientY - rect.top) / rect.height) * 500;
+      const course = COURSES[appState.selectedCourse];
+      const ring = scoreTargetClick(xMm, yMm, course.targetType);
+
+      recordShotInteraction(xMm, yMm, ring);
+    }
+
+    function recordShotInteraction(xMm, yMm, ringLabel) {
+      ensureAudioContext();
+      const now = performance.now();
+      const course = COURSES[appState.selectedCourse];
+
+      // If idle, quick-alert user to press Start
+      if (sim.phase === `IDLE` || sim.phase === `COMPLETED`) {
+        setFeedback(`Press Start Range Sequence first to begin timing.`, `is-warn`);
+        return;
+      }
+
+      // If tapped during Red Light (ATTENTION_DELAY or PAUSE_BETWEEN) -> Early Violation Notice!
+      if (sim.phase === `ATTENTION_DELAY` || sim.phase === `PAUSE_BETWEEN` || sim.phase === `PREP_LOAD`) {
+        playStopBeep();
+        setFeedback(`EARLY SHOT VIOLATION! Target is edge-on (Red Light) — hold 45° until Green Light.`, `is-error`);
+        return;
+      }
+
+      if (sim.phase !== `FIRE_EXPOSURE`) return;
+
+      // In 5-exposure Rapid Fire, allow 1 shot per exposure
+      if (course.onePerExposure) {
+        const alreadyInExposure = sim.shots.some(function(s) {
+          return s.exposureIdx === sim.exposureIndex;
+        });
+        if (alreadyInExposure) {
+          setFeedback(`1 shot already logged for Exposure ${sim.exposureIndex}. Wait for edge-on cycle.`, `is-warn`);
+          return;
+        }
+      }
+
+      playShotClickSound();
+
+      const elapsedInExposureMs = now - sim.phaseStartPerf;
+      const marginMs = sim.phaseDurationMs - elapsedInExposureMs;
+      const shotNum = sim.shots.length + 1;
+
+      let reactionMs = null;
+      let splitMs = null;
+
+      if (course.onePerExposure) {
+        // Every 3.0s exposure is an independent raise from 45°
+        reactionMs = elapsedInExposureMs;
+      } else {
+        if (sim.shots.length === 0) {
+          reactionMs = elapsedInExposureMs;
+        } else {
+          const prev = sim.shots[sim.shots.length - 1];
+          splitMs = elapsedInExposureMs - prev.elapsedMs;
+        }
+      }
+
+      let status = `ON TIME`;
+      if (marginMs < 0) {
+        status = `LATE`;
+      } else if (marginMs < 450) {
+        status = `TIGHT`;
+      }
+
+      sim.shots.push({
+        shotNum: shotNum,
+        exposureIdx: sim.exposureIndex,
+        reactionMs: reactionMs,
+        splitMs: splitMs,
+        elapsedMs: elapsedInExposureMs,
+        marginMs: marginMs,
+        ringLabel: ringLabel || `TIMED`,
+        x: xMm,
+        y: yMm,
+        status: status
+      });
+
+      if (xMm !== null && yMm !== null) {
+        sim.hitsOnTarget.push({ x: xMm, y: yMm, ringLabel: ringLabel });
+        const lastHitEl = document.getElementById(`last-hit-tag`);
+        if (lastHitEl) {
+          lastHitEl.textContent = `Shot #${shotNum}: Ring ${ringLabel} (${(elapsedInExposureMs / 1000).toFixed(2)}s)`;
+        }
+        renderTargetSvg();
+      }
+
+      const timingStr = reactionMs !== null
+        ? `Reaction ${(reactionMs / 1000).toFixed(2)}s`
+        : `Split +${(splitMs / 1000).toFixed(2)}s`;
+
+      setFeedback(`Shot #${shotNum} logged — ${timingStr}${ringLabel ? ` · Hit ${ringLabel}` : ``}.`, `is-good`);
+      updateRangeUi();
+      renderTelemetry();
+    }
+
+    // Spacebar keyboard shortcut for tactile dry-fire timing
+    document.addEventListener(`keydown`, function(e) {
+      if (e.code !== `Space`) return;
+      const activeTag = document.activeElement ? document.activeElement.tagName : ``;
+      if (activeTag === `INPUT` || activeTag === `SELECT` || activeTag === `TEXTAREA`) return;
+      if (sim.phase === `FIRE_EXPOSURE` || sim.phase === `ATTENTION_DELAY` || sim.phase === `PAUSE_BETWEEN`) {
+        e.preventDefault();
+        recordShotInteraction(null, null, null);
+      }
+    });
+
+    // =========================================================================
+    // UI State Rendering
+    // =========================================================================
+    function updateRangeUi() {
+      const course = COURSES[appState.selectedCourse];
+      const carrier = document.getElementById(`target-carrier`);
+      const orientTag = document.getElementById(`target-orientation-tag`);
+      const lampRed = document.getElementById(`lamp-red`);
+      const lampGreen = document.getElementById(`lamp-green`);
+      const unitRed = document.getElementById(`lamp-unit-red`);
+      const unitGreen = document.getElementById(`lamp-unit-green`);
+      const phaseBadge = document.getElementById(`phase-badge`);
+      const phaseSub = document.getElementById(`phase-sub`);
+      const clockEl = document.getElementById(`clock-readout`);
+      const tapBtn = document.getElementById(`shot-tap-btn`);
+      const tapTitle = document.getElementById(`shot-tap-title`);
+      const tapHint = document.getElementById(`shot-tap-hint`);
+
+      const startBtn = document.getElementById(`start-btn`);
+      const skipBtn = document.getElementById(`skip-delay-btn`);
+      const stopBtn = document.getElementById(`stop-btn`);
+      const finishBtn = document.getElementById(`finish-early-btn`);
+
+      const isEdgeOn = (sim.phase === `ATTENTION_DELAY` || sim.phase === `PAUSE_BETWEEN` || sim.phase === `COMPLETED`);
+      const isRedLit = isEdgeOn;
+      const isGreenLit = (sim.phase === `FIRE_EXPOSURE`);
+
+      if (carrier) carrier.classList.toggle(`edge-on`, isEdgeOn);
+      if (orientTag) orientTag.textContent = isEdgeOn ? `Orientation: Edge-On (90°)` : `Orientation: Face-On (0°)`;
+
+      if (lampRed) lampRed.classList.toggle(`lit`, isRedLit);
+      if (unitRed) unitRed.classList.toggle(`active`, isRedLit);
+      if (lampGreen) lampGreen.classList.toggle(`lit`, isGreenLit);
+      if (unitGreen) unitGreen.classList.toggle(`active`, isGreenLit);
+
+      if (phaseBadge) {
+        phaseBadge.classList.remove(`phase-red`, `phase-green`, `phase-prep`);
+        if (sim.phase === `IDLE`) {
+          phaseBadge.textContent = `Ready on Line`;
+        } else if (sim.phase === `PREP_LOAD`) {
+          phaseBadge.textContent = `Load & Prepare`;
+          phaseBadge.classList.add(`phase-prep`);
+        } else if (sim.phase === `ATTENTION_DELAY`) {
+          phaseBadge.textContent = `Attention · Hold 45°`;
+          phaseBadge.classList.add(`phase-red`);
+        } else if (sim.phase === `FIRE_EXPOSURE`) {
+          phaseBadge.textContent = course.exposures > 1
+            ? `Fire · Exposure ${sim.exposureIndex}/${course.exposures}`
+            : `Fire · Target Exposed`;
+          phaseBadge.classList.add(`phase-green`);
+        } else if (sim.phase === `PAUSE_BETWEEN`) {
+          phaseBadge.textContent = `Edge Pause · Hold 45°`;
+          phaseBadge.classList.add(`phase-red`);
+        } else if (sim.phase === `COMPLETED`) {
+          phaseBadge.textContent = `Stop · Unload`;
+          phaseBadge.classList.add(`phase-red`);
+        }
+      }
+
+      if (phaseSub) {
+        const expNow = sim.phase === `IDLE` ? 0 : sim.exposureIndex;
+        phaseSub.textContent = `Shots: ${sim.shots.length} / ${course.shotsExpected} · Exposure ${expNow} / ${course.exposures}`;
+      }
+
+      if (clockEl) {
+        clockEl.classList.remove(`is-green`, `is-red`, `is-prep`);
+        if (sim.phase === `IDLE`) {
+          clockEl.textContent = formatClockMs(course.exposureSec * 1000, course.exposureSec >= 60);
+        } else if (sim.phase === `COMPLETED`) {
+          clockEl.textContent = `00.00 s`;
+          clockEl.classList.add(`is-red`);
+        } else if (sim.phase === `FIRE_EXPOSURE`) {
+          clockEl.classList.add(`is-green`);
+        } else if (sim.phase === `PREP_LOAD`) {
+          clockEl.classList.add(`is-prep`);
+        } else {
+          clockEl.classList.add(`is-red`);
+        }
+      }
+
+      if (tapBtn && tapTitle && tapHint) {
+        tapBtn.classList.remove(`ready-fire`, `hold-red`);
+        if (sim.phase === `FIRE_EXPOSURE`) {
+          tapBtn.classList.add(`ready-fire`);
+          tapTitle.textContent = `LOG SHOT #${sim.shots.length + 1}`;
+          tapHint.textContent = `GREEN LIGHT ACTIVE — Tap or press Spacebar immediately upon firing`;
+        } else if (sim.phase === `ATTENTION_DELAY` || sim.phase === `PAUSE_BETWEEN`) {
+          tapBtn.classList.add(`hold-red`);
+          tapTitle.textContent = `HOLD 45° READY POSITION`;
+          tapHint.textContent = `Red light on — wait for target turn & start horn`;
+        } else if (sim.phase === `PREP_LOAD`) {
+          tapTitle.textContent = `LOAD MAGAZINE (5 ROUNDS)`;
+          tapHint.textContent = `Waiting for "Attention!" command…`;
+        } else {
+          tapTitle.textContent = `Log Shot Timing`;
+          tapHint.textContent = `Press Start Range Sequence, then tap here or press Spacebar on each shot`;
+        }
+      }
+
+      const isRunning = (sim.phase !== `IDLE` && sim.phase !== `COMPLETED`);
+      if (startBtn) startBtn.disabled = isRunning;
+      if (skipBtn) skipBtn.disabled = !(sim.phase === `PREP_LOAD` || sim.phase === `ATTENTION_DELAY` || sim.phase === `PAUSE_BETWEEN`);
+      if (stopBtn) stopBtn.disabled = !isRunning;
+      if (finishBtn) finishBtn.disabled = !(sim.phase === `FIRE_EXPOSURE` && !course.onePerExposure && sim.shots.length > 0);
+    }
+
+    function computeSeriesMetrics(shots, course) {
+      if (!shots || shots.length === 0) {
+        return {
+          reactionStr: `--`,
+          reactionSub: `From green light`,
+          splitStr: `--`,
+          splitSub: `Between shots`,
+          elapsedStr: `--`,
+          elapsedSub: `Active fire time`,
+          spreadStr: `--`,
+          spreadSub: `Min–max variance`
+        };
+      }
+
+      const reactions = shots.map(function(s) { return s.reactionMs; }).filter(function(v) { return v !== null; });
+      const splits = shots.map(function(s) { return s.splitMs; }).filter(function(v) { return v !== null; });
+      const margins = shots.map(function(s) { return s.marginMs; });
+
+      const avgReaction = reactions.length > 0
+        ? reactions.reduce(function(a, b) { return a + b; }, 0) / reactions.length
+        : null;
+
+      let reactionStr = avgReaction !== null ? `${(avgReaction / 1000).toFixed(2)} s` : `--`;
+      let reactionSub = course.onePerExposure
+        ? `Mean across ${reactions.length} exp`
+        : `1st shot on green`;
+
+      let splitStr = `--`;
+      let splitSub = `Between shots`;
+      let spreadStr = `--`;
+      let spreadSub = `Min–max variance`;
+
+      if (course.onePerExposure) {
+        const avgMargin = margins.reduce(function(a, b) { return a + b; }, 0) / margins.length;
+        splitStr = `${(avgMargin / 1000).toFixed(2)} s`;
+        splitSub = `Avg margin before 3.0s`;
+
+        if (reactions.length >= 2) {
+          const minR = Math.min.apply(null, reactions);
+          const maxR = Math.max.apply(null, reactions);
+          spreadStr = `${((maxR - minR) / 1000).toFixed(2)} s`;
+          spreadSub = `${(minR / 1000).toFixed(2)}s – ${(maxR / 1000).toFixed(2)}s`;
+        }
+      } else {
+        if (splits.length > 0) {
+          const avgSplit = splits.reduce(function(a, b) { return a + b; }, 0) / splits.length;
+          splitStr = `${(avgSplit / 1000).toFixed(2)} s`;
+          splitSub = `Mean over ${splits.length} splits`;
+
+          if (splits.length >= 2) {
+            const minS = Math.min.apply(null, splits);
+            const maxS = Math.max.apply(null, splits);
+            spreadStr = `${((maxS - minS) / 1000).toFixed(2)} s`;
+            spreadSub = `${(minS / 1000).toFixed(2)}s – ${(maxS / 1000).toFixed(2)}s`;
+          }
+        } else {
+          splitSub = `Waiting for 2nd shot`;
+        }
+      }
+
+      const lastElapsed = shots[shots.length - 1].elapsedMs;
+      const elapsedStr = course.onePerExposure
+        ? `${shots.length} / ${course.exposures}`
+        : `${(lastElapsed / 1000).toFixed(2)} s`;
+      const elapsedSub = course.onePerExposure
+        ? `Exposures completed`
+        : `Last shot vs ${formatSecondsLabel(course.exposureSec)}`;
+
+      return {
+        reactionStr: reactionStr,
+        reactionSub: reactionSub,
+        splitStr: splitStr,
+        splitSub: splitSub,
+        elapsedStr: elapsedStr,
+        elapsedSub: elapsedSub,
+        spreadStr: spreadStr,
+        spreadSub: spreadSub
+      };
+    }
+
+    function renderTelemetry() {
+      const course = COURSES[appState.selectedCourse];
+      const m = computeSeriesMetrics(sim.shots, course);
+
+      const elReaction = document.getElementById(`metric-reaction`);
+      const elReactionSub = document.getElementById(`metric-reaction-sub`);
+      const elSplit = document.getElementById(`metric-split`);
+      const elSplitSub = document.getElementById(`metric-split-sub`);
+      const elElapsed = document.getElementById(`metric-elapsed`);
+      const elElapsedSub = document.getElementById(`metric-elapsed-sub`);
+      const elSpread = document.getElementById(`metric-spread`);
+      const elSpreadSub = document.getElementById(`metric-spread-sub`);
+
+      if (elReaction) elReaction.textContent = m.reactionStr;
+      if (elReactionSub) elReactionSub.textContent = m.reactionSub;
+      if (elSplit) elSplit.textContent = m.splitStr;
+      if (elSplitSub) elSplitSub.textContent = m.splitSub;
+      if (elElapsed) elElapsed.textContent = m.elapsedStr;
+      if (elElapsedSub) elElapsedSub.textContent = m.elapsedSub;
+      if (elSpread) elSpread.textContent = m.spreadStr;
+      if (elSpreadSub) elSpreadSub.textContent = m.spreadSub;
+
+      renderCadenceSvg(sim.shots, course);
+      renderShotTable(sim.shots, course);
+    }
+
+    function renderCadenceSvg(shots, course) {
+      const svg = document.getElementById(`cadence-svg`);
+      if (!svg) return;
+
+      const W = 420;
+      const padL = 14;
+      const padR = 14;
+      const usableW = W - padL - padR;
+      const yAxis = 52;
+      let parts = [];
+
+      // Baseline
+      parts.push(`<line x1="${padL}" y1="${yAxis}" x2="${W - padR}" y2="${yAxis}" stroke="var(--outline)" stroke-width="1.5"/>`);
+
+      if (course.onePerExposure) {
+        // 5 discrete 3.0s exposure slots
+        const slotW = (usableW - 4 * 8) / 5;
+        for (let i = 1; i <= 5; i++) {
+          const sx = padL + (i - 1) * (slotW + 8);
+          parts.push(`<rect x="${sx}" y="18" width="${slotW}" height="34" rx="4" fill="var(--surface-container-low)" stroke="var(--outline-variant)" stroke-width="1"/>`);
+          parts.push(`<text x="${sx + slotW / 2}" y="70" text-anchor="middle" fill="var(--on-surface-variant)" font-family="Geist Mono, monospace" font-size="10">E${i}</text>`);
+
+          const shot = shots.find(function(s) { return s.exposureIdx === i; });
+          if (shot) {
+            const ratio = Math.min(1, Math.max(0, shot.elapsedMs / (course.exposureSec * 1000)));
+            const px = sx + ratio * slotW;
+            const color = shot.status === `LATE` ? `var(--error)` : (shot.status === `TIGHT` ? `var(--warning)` : `var(--primary)`);
+            parts.push(`<line x1="${px.toFixed(1)}" y1="20" x2="${px.toFixed(1)}" y2="52" stroke="${color}" stroke-width="2.5"/>`);
+            parts.push(`<circle cx="${px.toFixed(1)}" cy="20" r="4" fill="${color}"/>`);
+            parts.push(`<text x="${(sx + slotW / 2).toFixed(1)}" y="12" text-anchor="middle" fill="${color}" font-family="Geist Mono, monospace" font-size="9">${(shot.elapsedMs / 1000).toFixed(2)}s</text>`);
+          }
+        }
+      } else {
+        // Continuous timeline
+        const maxSec = course.exposureSec;
+        const ticks = [0, 0.25, 0.5, 0.75, 1];
+        ticks.forEach(function(t) {
+          const tx = padL + t * usableW;
+          parts.push(`<line x1="${tx}" y1="48" x2="${tx}" y2="56" stroke="var(--outline)" stroke-width="1"/>`);
+          parts.push(`<text x="${tx}" y="72" text-anchor="middle" fill="var(--on-surface-variant)" font-family="Geist Mono, monospace" font-size="10">${Math.round(t * maxSec)}s</text>`);
+        });
+
+        shots.forEach(function(s) {
+          const ratio = Math.min(1, Math.max(0, s.elapsedMs / (maxSec * 1000)));
+          const px = padL + ratio * usableW;
+          const color = s.status === `LATE` ? `var(--error)` : (s.status === `TIGHT` ? `var(--warning)` : `var(--primary)`);
+          parts.push(`<line x1="${px.toFixed(1)}" y1="22" x2="${px.toFixed(1)}" y2="52" stroke="${color}" stroke-width="2.5"/>`);
+          parts.push(`<circle cx="${px.toFixed(1)}" cy="22" r="4.5" fill="${color}"/>`);
+          parts.push(`<text x="${px.toFixed(1)}" y="12" text-anchor="middle" fill="var(--on-surface)" font-family="Geist Mono, monospace" font-size="9">#${s.shotNum}</text>`);
+        });
+      }
+
+      svg.innerHTML = parts.join(``);
+    }
+
+    function renderShotTable(shots, course) {
+      const tbody = document.getElementById(`shot-table-body`);
+      if (!tbody) return;
+
+      if (!shots || shots.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" style="color: var(--on-surface-variant);">No shots logged in this series yet.</td></tr>`;
+        return;
+      }
+
+      const rows = shots.map(function(s) {
+        const expOrTime = course.onePerExposure
+          ? `E${s.exposureIdx} · ${(s.elapsedMs / 1000).toFixed(2)}s`
+          : `${(s.elapsedMs / 1000).toFixed(2)}s`;
+
+        const reactOrSplit = s.reactionMs !== null
+          ? `R ${(s.reactionMs / 1000).toFixed(2)}s`
+          : `+${(s.splitMs / 1000).toFixed(2)}s`;
+
+        const marginStr = s.marginMs >= 0
+          ? `+${(s.marginMs / 1000).toFixed(2)}s`
+          : `${(s.marginMs / 1000).toFixed(2)}s`;
+
+        const badgeClass = s.status === `LATE` ? `late` : (s.status === `TIGHT` ? `tight` : `ok`);
+        const shotLabel = s.ringLabel && s.ringLabel !== `TIMED` ? `#${s.shotNum} (${s.ringLabel})` : `#${s.shotNum}`;
+
+        return `<tr>
+          <td>${shotLabel}</td>
+          <td class="num">${expOrTime}</td>
+          <td class="num">${reactOrSplit}</td>
+          <td class="num">${marginStr}</td>
+          <td><span class="shot-badge ${badgeClass}">${s.status}</span></td>
+        </tr>`;
+      });
+
+      tbody.innerHTML = rows.join(``);
+    }
+
+    // =========================================================================
+    // Logbook Persistence & Export
+    // =========================================================================
+    function saveSeriesToLogbook() {
+      const course = COURSES[appState.selectedCourse];
+      const m = computeSeriesMetrics(sim.shots, course);
+      const lateCount = sim.shots.filter(function(s) { return s.status === `LATE`; }).length;
+      const outcome = (sim.shots.length >= course.shotsExpected && lateCount === 0)
+        ? `Complete`
+        : `${sim.shots.length}/${course.shotsExpected} Logged`;
+
+      const entry = {
+        id: Date.now(),
+        courseId: course.id,
+        courseName: course.name,
+        shotsCount: sim.shots.length,
+        shotsExpected: course.shotsExpected,
+        reaction: m.reactionStr,
+        avgSplit: m.splitStr,
+        spread: m.spreadStr,
+        outcome: outcome
+      };
+
+      appState.history.unshift(entry);
+      if (appState.history.length > 30) appState.history.length = 30;
+      persistState();
+      renderLogbook();
+    }
+
+    function renderLogbook() {
+      const emptyEl = document.getElementById(`logbook-empty`);
+      const wrapEl = document.getElementById(`logbook-table-wrap`);
+      const tbody = document.getElementById(`logbook-body`);
+      const exportBtn = document.getElementById(`export-csv-btn`);
+      const clearBtn = document.getElementById(`clear-log-btn`);
+
+      if (!tbody || !emptyEl || !wrapEl) return;
+
+      const hasItems = appState.history.length > 0;
+      emptyEl.style.display = hasItems ? `none` : `flex`;
+      wrapEl.style.display = hasItems ? `block` : `none`;
+      if (exportBtn) exportBtn.disabled = !hasItems;
+      if (clearBtn) clearBtn.disabled = !hasItems;
+
+      if (!hasItems) {
+        tbody.innerHTML = ``;
+        return;
+      }
+
+      tbody.innerHTML = appState.history.map(function(row) {
+        const badgeClass = row.outcome === `Complete` ? `ok` : `tight`;
+        return `<tr>
+          <td>${escapeHtml(row.courseName)}</td>
+          <td class="num">${row.shotsCount} / ${row.shotsExpected}</td>
+          <td class="num">${escapeHtml(row.reaction)}</td>
+          <td class="num">${escapeHtml(row.avgSplit)}</td>
+          <td class="num">${escapeHtml(row.spread)}</td>
+          <td><span class="shot-badge ${badgeClass}">${escapeHtml(row.outcome)}</span></td>
+        </tr>`;
+      }).join(``);
+    }
+
+    function clearLogbook(btn) {
+      if (!btn) return;
+      if (btn.dataset.armed !== `true`) {
+        btn.dataset.armed = `true`;
+        btn.textContent = `Confirm Clear`;
+        setTimeout(function() {
+          if (btn.dataset.armed === `true`) {
+            btn.dataset.armed = `false`;
+            btn.textContent = `Clear Log`;
+          }
+        }, 4000);
+        return;
+      }
+      btn.dataset.armed = `false`;
+      btn.textContent = `Clear Log`;
+      appState.history = [];
+      persistState();
+      renderLogbook();
+      setFeedback(`Session timing logbook cleared.`, ``);
+    }
+
+    function exportLogbookCsv() {
+      if (appState.history.length === 0) return;
+      const lines = [`Stage,Shots,Expected,Reaction,AvgSplitOrMargin,CadenceSpread,Outcome`];
+      appState.history.forEach(function(r) {
+        lines.push([
+          `"${r.courseName.replace(/"/g, `""`)}"`,
+          r.shotsCount,
+          r.shotsExpected,
+          `"${r.reaction}"`,
+          `"${r.avgSplit}"`,
+          `"${r.spread}"`,
+          `"${r.outcome}"`
+        ].join(`,`));
+      });
+      const csv = lines.join(`\n`);
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.triggerFileDownload === `function`) {
+        window.notebookAppApi.triggerFileDownload({
+          content: csv,
+          contentType: `text/csv`,
+          encoding: `UTF-8`,
+          filename: `issf_25m_timing_log.csv`
+        });
+        setFeedback(`Exported ${appState.history.length} logged series to CSV.`, `is-good`);
+      }
+    }
+
+    // =========================================================================
+    // Formatting & Utility Helpers
+    // =========================================================================
+    function formatClockMs(ms, useMinutes) {
+      const totalSec = Math.max(0, ms / 1000);
+      if (useMinutes || totalSec >= 60) {
+        const tenths = Math.round(totalSec * 10);
+        const mins = Math.floor(tenths / 600);
+        const remTenths = tenths % 600;
+        const secStr = (remTenths / 10).toFixed(1);
+        const padM = mins < 10 ? `0${mins}` : `${mins}`;
+        const padS = remTenths < 100 ? `0${secStr}` : secStr;
+        return `${padM}:${padS}`;
+      }
+      return `${totalSec.toFixed(2)} s`;
+    }
+
+    function formatSecondsLabel(sec) {
+      if (sec >= 60) {
+        const m = Math.floor(sec / 60);
+        const s = sec % 60;
+        return s === 0 ? `${m}m` : `${m}m ${s}s`;
+      }
+      return `${sec}s`;
+    }
+
+    function setFeedback(text, cls) {
+      const el = document.getElementById(`range-feedback`);
+      if (!el) return;
+      el.className = `inline-feedback` + (cls ? ` ${cls}` : ``);
+      el.textContent = text;
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, `&amp;`)
+        .replace(/</g, `&lt;`)
+        .replace(/>/g, `&gt;`)
+        .replace(/"/g, `&quot;`);
+    }
+
+    // =========================================================================
+    // Initialization
+    // =========================================================================
+    async function initApp() {
+      await loadPersistedState();
+
+      // Sync restored controls
+      const prepSel = document.getElementById(`prep-select`);
+      if (prepSel) prepSel.value = String(appState.prepSeconds);
+
+      const volSlider = document.getElementById(`volume-slider`);
+      const volPct = document.getElementById(`volume-pct`);
+      if (volSlider) volSlider.value = String(appState.volume);
+      if (volPct) volPct.textContent = `${appState.volume}%`;
+
+      const voiceBtn = document.getElementById(`voice-toggle-btn`);
+      if (voiceBtn) {
+        voiceBtn.setAttribute(`aria-pressed`, appState.voiceEnabled ? `true` : `false`);
+        voiceBtn.textContent = appState.voiceEnabled ? `Voice: ON` : `Voice: OFF`;
+      }
+
+      document.querySelectorAll(`.course-btn`).forEach(function(btn) {
+        btn.classList.toggle(`active`, btn.dataset.mode === appState.selectedCourse);
+      });
+
+      resetCurrentStage();
+      renderLogbook();
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === `function`) {
+        window.notebookAppApi.notifyAppReady();
+      }
+    }
+
+    if (document.readyState === `loading`) {
+      document.addEventListener(`DOMContentLoaded`, initApp);
+    } else {
+      initApp();
+    }
+  </script>
+</body>
+</html>
